@@ -1,1 +1,1104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Piano Mobile — C3 a B4</title>
+  <style>
+    :root {
+      --bg-chassis: #121316;
+      --bg-panel: #1b1d22;
+      --bg-panel-border: #2c303a;
+      --accent-gold: #e5a93c;
+      --accent-blue: #4da3ff;
+      --accent-green: #3ddc84;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --white-key-top: #fcfcfd;
+      --white-key-bottom: #e6e8ec;
+      --white-key-pressed: #d7dce3;
+      --black-key-top: #2b2e35;
+      --black-key-bottom: #111215;
+      --black-key-pressed: #3a3f4a;
+      --white-count: 14;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-chassis);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: none;
+    }
+
+    /* Layout principal do piano */
+    .piano-app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 10px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 10px);
+      gap: 8px;
+      background: radial-gradient(circle at 50% 0%, #23262e 0%, #121316 70%);
+    }
+
+    /* Barra superior de controles */
+    .control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--bg-panel-border);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+      min-height: 54px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    .brand-dot.ready {
+      background: var(--accent-green);
+      box-shadow: 0 0 8px rgba(61, 220, 132, 0.7);
+    }
+
+    .brand-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    /* Seletor de timbres */
+    .timbre-group {
+      display: flex;
+      align-items: center;
+      background: #111317;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid #262932;
+      gap: 4px;
+    }
+
+    .timbre-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .timbre-btn.active {
+      background: linear-gradient(180deg, #2d323d 0%, #22262f 100%);
+      color: var(--accent-gold);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Controles de volume e sustain */
+    .right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #111317;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid #262932;
+    }
+
+    .volume-wrap label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .volume-wrap input[type="range"] {
+      width: 68px;
+      accent-color: var(--accent-gold);
+      cursor: pointer;
+    }
+
+    /* Pedal de Sustain (Segurar e Travar) */
+    .sustain-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pedal-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid #353a47;
+      background: linear-gradient(180deg, #282c36 0%, #1a1d24 100%);
+      color: var(--text-main);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.06s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+      touch-action: none;
+      white-space: nowrap;
+    }
+
+    .pedal-btn .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4b5563;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    .pedal-btn.active {
+      background: linear-gradient(180deg, #26384f 0%, #1b2838 100%);
+      border-color: var(--accent-blue);
+      color: #e0f0ff;
+      transform: translateY(1px);
+      box-shadow: 0 0 12px rgba(77, 163, 255, 0.28);
+    }
+
+    .pedal-btn.active .led {
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    .pedal-btn.locked {
+      background: linear-gradient(180deg, #423318 0%, #2d2210 100%);
+      border-color: var(--accent-gold);
+      color: #ffefc8;
+      box-shadow: 0 0 12px rgba(229, 169, 60, 0.28);
+    }
+
+    .pedal-btn.locked .led {
+      background: var(--accent-gold);
+      box-shadow: 0 0 8px var(--accent-gold);
+    }
+
+    /* Área do teclado */
+    .keyboard-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #0b0c0e;
+      border-radius: 12px;
+      padding: 8px 6px 6px;
+      border: 1px solid #262932;
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Feltro vermelho decorativo acima das teclas */
+    .felt-strip {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, #5a1218, #8e1c24, #5a1218);
+      border-radius: 3px 3px 0 0;
+      margin-bottom: 1px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      flex-shrink: 0;
+    }
+
+    .keyboard {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .white-keys {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      gap: 2px;
+    }
+
+    .key {
+      position: relative;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .key.white {
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, var(--white-key-top) 0%, #f4f5f7 84%, var(--white-key-bottom) 100%);
+      border-radius: 0 0 7px 7px;
+      border: 1px solid #b8bec8;
+      border-top: none;
+      box-shadow:
+        inset 0 -5px 0 rgba(0, 0, 0, 0.08),
+        0 3px 5px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      transition: transform 0.04s ease, background 0.06s ease, box-shadow 0.06s ease;
+      z-index: 1;
+    }
+
+    .key.white.pressed {
+      background: linear-gradient(180deg, #e7ebf0 0%, var(--white-key-pressed) 100%);
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 -2px 0 rgba(0, 0, 0, 0.1),
+        inset 0 2px 6px rgba(0, 0, 0, 0.14),
+        0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .key.white.sustained:not(.pressed)::after {
+      content: "";
+      position: absolute;
+      bottom: 28px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+      opacity: 0.9;
+    }
+
+    .key.white.pressed::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--accent-gold);
+      border-radius: 0 0 6px 6px;
+      opacity: 0.85;
+    }
+
+    .key.black {
+      position: absolute;
+      top: 0;
+      height: 60%;
+      width: calc((100% / var(--white-count)) * 0.6);
+      background: linear-gradient(180deg, var(--black-key-top) 0%, #191b20 75%, var(--black-key-bottom) 100%);
+      border: 1px solid #090a0c;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      box-shadow:
+        inset 0 -5px 2px rgba(255, 255, 255, 0.08),
+        inset 2px 0 3px rgba(255, 255, 255, 0.06),
+        0 5px 8px rgba(0, 0, 0, 0.72);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      transition: transform 0.04s ease, background 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .key.black.pressed {
+      background: linear-gradient(180deg, var(--black-key-pressed) 0%, #20232a 100%);
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 -2px 2px rgba(255, 255, 255, 0.12),
+        0 2px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .key.black.sustained:not(.pressed)::after {
+      content: "";
+      position: absolute;
+      bottom: 22px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    .key-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      pointer-events: none;
+      letter-spacing: -0.2px;
+    }
+
+    .key.white .key-label {
+      color: #6b7280;
+    }
+
+    .key.white.c-note .key-label {
+      color: #111827;
+      background: rgba(229, 169, 60, 0.18);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .key.black .key-label {
+      color: #9ca3af;
+      font-size: 0.56rem;
+      opacity: 0.8;
+    }
+
+    /* Aviso discreto para girar em modo retrato no celular */
+    .rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(12, 13, 16, 0.94);
+      backdrop-filter: blur(8px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+
+    .rotate-icon {
+      font-size: 2.6rem;
+      animation: tiltPhone 1.8s ease-in-out infinite;
+    }
+
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+
+    .rotate-overlay h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--accent-gold);
+    }
+
+    .rotate-overlay p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 280px;
+      line-height: 1.4;
+    }
+
+    .rotate-dismiss {
+      margin-top: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      background: #1f2937;
+      color: #f9fafb;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (orientation: portrait) and (max-width: 768px) {
+      .rotate-overlay:not(.dismissed) {
+        display: flex;
+      }
+    }
+
+    /* Ajustes finos para telas landscape bem compactas (celulares menores) */
+    @media (max-height: 430px) {
+      .piano-app {
+        gap: 5px;
+        padding: 4px 8px 6px;
+      }
+      .control-bar {
+        padding: 5px 10px;
+        min-height: 44px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .timbre-btn, .pedal-btn {
+        padding: 6px 10px;
+        font-size: 0.74rem;
+      }
+      .volume-wrap {
+        padding: 4px 8px;
+      }
+      .volume-wrap input[type="range"] {
+        width: 54px;
+      }
+      .key.white {
+        padding-bottom: 6px;
+      }
+      .key-label {
+        font-size: 0.62rem;
+      }
+    }
+
+    @media (max-width: 660px) {
+      .volume-wrap label {
+        display: none;
+      }
+      .brand-title {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="rotate-overlay" id="rotateOverlay">
+    <div class="rotate-icon">📱</div>
+    <h2>Modo Paisagem Recomendado</h2>
+    <p>Gire o celular na horizontal para tocar as 2 oitavas (C3 a B4) com mais conforto e multitoque.</p>
+    <button class="rotate-dismiss" id="dismissRotateBtn">Continuar mesmo assim</button>
+  </div>
+
+  <main class="piano-app">
+    <header class="control-bar">
+      <div class="brand">
+        <span class="brand-dot" id="audioLed" title="Status do áudio"></span>
+        <div>
+          <span class="brand-title">Stage Piano 24</span>
+          <span class="brand-sub">C3 – B4 • Baixa Latência</span>
+        </div>
+      </div>
+
+      <div class="timbre-group" role="group" aria-label="Seleção de timbre">
+        <button class="timbre-btn active" data-timbre="soft" id="btnSoft">Soft Piano</button>
+        <button class="timbre-btn" data-timbre="grand" id="btnGrand">Grand Warm Piano</button>
+      </div>
+
+      <div class="right-controls">
+        <div class="volume-wrap" title="Volume Geral">
+          <label for="volumeSlider">VOL</label>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.82" />
+        </div>
+
+        <div class="sustain-group">
+          <button class="pedal-btn" id="sustainHoldBtn" aria-pressed="false" title="Segure para sustentar as notas">
+            <span class="led"></span>
+            SUSTAIN
+          </button>
+          <button class="pedal-btn" id="sustainLockBtn" aria-pressed="false" title="Travar sustain ligado">
+            <span class="led"></span>
+            TRAVAR
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="keyboard-stage">
+      <div class="felt-strip"></div>
+      <div class="keyboard" id="keyboard" aria-label="Teclado do piano de C3 a B4">
+        <div class="white-keys" id="whiteKeys"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. DEFINIÇÃO DAS 2 OITAVAS (C3 = MIDI 48 até B4 = MIDI 71)
+      // =========================================================
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const START_MIDI = 48; // C3
+      const END_MIDI = 71;   // B4
+
+      const notesData = [];
+      let whiteIndex = 0;
+
+      // Posição horizontal das teclas pretas em relação às divisões das teclas brancas
+      const BLACK_OFFSET_ADJUST = {
+        'C#': -0.04,
+        'D#':  0.04,
+        'F#': -0.04,
+        'G#':  0.00,
+        'A#':  0.04
+      };
+
+      for (let midi = START_MIDI; midi <= END_MIDI; midi++) {
+        const pitchClass = NOTE_NAMES[midi % 12];
+        const octave = Math.floor(midi / 12) - 1;
+        const name = `${pitchClass}${octave}`;
+        const isBlack = pitchClass.includes('#');
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+        const noteObj = {
+          midi,
+          name,
+          pitchClass,
+          octave,
+          isBlack,
+          freq,
+          whitePos: isBlack ? whiteIndex + (BLACK_OFFSET_ADJUST[pitchClass] || 0) : whiteIndex
+        };
+
+        notesData.push(noteObj);
+        if (!isBlack) whiteIndex++;
+      }
+
+      const TOTAL_WHITE = whiteIndex; // 14 teclas brancas
+
+      // =========================================================
+      // 2. CONSTRUÇÃO DO TECLADO NO DOM
+      // =========================================================
+      const keyboardEl = document.getElementById('keyboard');
+      const whiteKeysEl = document.getElementById('whiteKeys');
+      const keyElements = new Map();
+      const noteMap = new Map();
+
+      notesData.forEach(note => {
+        noteMap.set(note.name, note);
+
+        const keyEl = document.createElement('div');
+        keyEl.className = `key ${note.isBlack ? 'black' : 'white'}`;
+        if (!note.isBlack && note.pitchClass === 'C') {
+          keyEl.classList.add('c-note');
+        }
+        keyEl.dataset.note = note.name;
+
+        const label = document.createElement('span');
+        label.className = 'key-label';
+        label.textContent = note.name;
+        keyEl.appendChild(label);
+
+        if (note.isBlack) {
+          // Centraliza a tecla preta na divisa da tecla branca
+          const whiteWidthPct = 100 / TOTAL_WHITE;
+          const blackWidthPct = whiteWidthPct * 0.6;
+          const leftPct = (note.whitePos * whiteWidthPct) - (blackWidthPct / 2);
+          keyEl.style.left = `${leftPct}%`;
+          keyboardEl.appendChild(keyEl);
+        } else {
+          whiteKeysEl.appendChild(keyEl);
+        }
+
+        keyElements.set(note.name, keyEl);
+      });
+
+      // =========================================================
+      // 3. MOTOR DE ÁUDIO WEB AUDIO API (BAIXA LATÊNCIA)
+      // =========================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let compressor = null;
+      let reverbNode = null;
+      let reverbGain = null;
+      let dryGain = null;
+      let noiseBuffer = null;
+      let softWave = null;
+      let grandWave = null;
+
+      let currentTimbre = 'soft'; // 'soft' | 'grand'
+      let masterVolume = 0.82;
+
+      const audioLed = document.getElementById('audioLed');
+
+      function createImpulseResponse(ctx, duration = 1.6, decay = 2.8) {
+        const rate = ctx.sampleRate;
+        const length = Math.floor(rate * duration);
+        const impulse = ctx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return impulse;
+      }
+
+      function createNoiseBuffer(ctx) {
+        const length = Math.floor(ctx.sampleRate * 0.04); // 40ms para transiente de martelo
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.006));
+        }
+        return buffer;
+      }
+
+      function createPeriodicWaves(ctx) {
+        // Soft Piano: harmônicos suaves (estilo piano com feltro)
+        const softReal = new Float32Array([0, 0, 0, 0, 0, 0, 0]);
+        const softImag = new Float32Array([0, 1.0, 0.36, 0.14, 0.05, 0.02, 0.008]);
+        softWave = ctx.createPeriodicWave(softReal, softImag, { disableNormalization: false });
+
+        // Grand Warm Piano: corpo rico em harmônicos médios e graves quentes
+        const grandReal = new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        const grandImag = new Float32Array([0, 1.0, 0.62, 0.38, 0.24, 0.14, 0.08, 0.05, 0.025, 0.012]);
+        grandWave = ctx.createPeriodicWave(grandReal, grandImag, { disableNormalization: false });
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx({ latencyHint: 'interactive' });
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = masterVolume;
+
+          // Compressor suave evita distorção em acordes sustentados
+          compressor = audioCtx.createDynamicsCompressor();
+          compressor.threshold.value = -14;
+          compressor.knee.value = 18;
+          compressor.ratio.value = 4;
+          compressor.attack.value = 0.003;
+          compressor.release.value = 0.18;
+
+          dryGain = audioCtx.createGain();
+          dryGain.gain.value = 0.88;
+
+          reverbGain = audioCtx.createGain();
+          reverbGain.gain.value = currentTimbre === 'grand' ? 0.26 : 0.15;
+
+          reverbNode = audioCtx.createConvolver();
+          reverbNode.buffer = createImpulseResponse(audioCtx, 1.5, 2.7);
+
+          dryGain.connect(compressor);
+          reverbNode.connect(reverbGain);
+          reverbGain.connect(compressor);
+          compressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+
+          noiseBuffer = createNoiseBuffer(audioCtx);
+          createPeriodicWaves(audioCtx);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        audioLed.classList.add('ready');
+      }
+
+      // Gerenciamento de vozes ativas
+      const activeVoices = new Map(); // noteName -> voice object
+      const pressedKeys = new Set();  // notas pressionadas fisicamente agora
+      const sustainedKeys = new Set();// notas mantidas apenas pelo pedal
+
+      let sustainHold = false;
+      let sustainLock = false;
+
+      function isSustainActive() {
+        return sustainHold || sustainLock;
+      }
+
+      function triggerNote(noteName) {
+        ensureAudio();
+        const note = noteMap.get(noteName);
+        if (!note) return;
+
+        // Se a nota já estiver soando (ex: por sustain), abafa rapidamente antes de repercutir
+        if (activeVoices.has(noteName)) {
+          stopVoice(noteName, 0.035);
+        }
+
+        const now = audioCtx.currentTime;
+        const isGrand = currentTimbre === 'grand';
+
+        // Duração natural maior nos graves e menor nos agudos
+        const pitchRatio = (note.midi - START_MIDI) / (END_MIDI - START_MIDI);
+        const naturalDecay = isGrand
+          ? 5.8 - pitchRatio * 2.5
+          : 4.4 - pitchRatio * 2.0;
+
+        // Nó de filtro passa-baixas (simula brilho do ataque decaindo na corda)
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.Q.value = isGrand ? 1.1 : 0.65;
+
+        const peakCutoff = isGrand
+          ? Math.min(7200, note.freq * 9.5)
+          : Math.min(2800, note.freq * 3.8);
+        const sustainCutoff = isGrand
+          ? Math.max(320, note.freq * 2.1)
+          : Math.max(220, note.freq * 1.35);
+
+        filter.frequency.setValueAtTime(peakCutoff, now);
+        filter.frequency.exponentialRampToValueAtTime(sustainCutoff, now + (isGrand ? 0.55 : 0.32));
+
+        // Envelope de amplitude
+        const envGain = audioCtx.createGain();
+        const attackTime = isGrand ? 0.005 : 0.015;
+        // Compensação leve de ganho para graves não sobressaírem demais
+        const peakGain = (isGrand ? 0.36 : 0.32) * (1.06 - pitchRatio * 0.16);
+
+        envGain.gain.setValueAtTime(0.0001, now);
+        envGain.gain.linearRampToValueAtTime(peakGain, now + attackTime);
+        envGain.gain.exponentialRampToValueAtTime(peakGain * 0.42, now + 0.35);
+        envGain.gain.exponentialRampToValueAtTime(0.0008, now + naturalDecay);
+
+        // Osciladores
+        const oscMain = audioCtx.createOscillator();
+        oscMain.setPeriodicWave(isGrand ? grandWave : softWave);
+        oscMain.frequency.setValueAtTime(note.freq, now);
+
+        const oscBody = audioCtx.createOscillator();
+        oscBody.type = isGrand ? 'triangle' : 'sine';
+        oscBody.frequency.setValueAtTime(note.freq, now);
+        oscBody.detune.setValueAtTime(isGrand ? 2.2 : 1.0, now);
+
+        const bodyGain = audioCtx.createGain();
+        bodyGain.gain.value = isGrand ? 0.34 : 0.28;
+
+        oscMain.connect(filter);
+        oscBody.connect(bodyGain);
+        bodyGain.connect(filter);
+
+        // No Grand Warm Piano, adiciona terceira corda levemente desafinada e transiente de martelo
+        let oscWarm = null;
+        let hammerSource = null;
+
+        if (isGrand) {
+          oscWarm = audioCtx.createOscillator();
+          oscWarm.type = 'sine';
+          oscWarm.frequency.setValueAtTime(note.freq, now);
+          oscWarm.detune.setValueAtTime(-2.2, now);
+
+          const warmGain = audioCtx.createGain();
+          warmGain.gain.value = 0.22;
+          oscWarm.connect(warmGain);
+          warmGain.connect(filter);
+          oscWarm.start(now);
+
+          // Ruído suave do martelo na corda
+          hammerSource = audioCtx.createBufferSource();
+          hammerSource.buffer = noiseBuffer;
+
+          const hammerFilter = audioCtx.createBiquadFilter();
+          hammerFilter.type = 'bandpass';
+          hammerFilter.frequency.value = Math.min(2400, Math.max(450, note.freq * 2.5));
+          hammerFilter.Q.value = 1.2;
+
+          const hammerGain = audioCtx.createGain();
+          hammerGain.gain.value = 0.08;
+
+          hammerSource.connect(hammerFilter);
+          hammerFilter.connect(hammerGain);
+          hammerGain.connect(envGain);
+          hammerSource.start(now);
+        }
+
+        // Roteamento para saída seca e reverb
+        filter.connect(envGain);
+        envGain.connect(dryGain);
+        envGain.connect(reverbNode);
+
+        oscMain.start(now);
+        oscBody.start(now);
+
+        // Limpeza automática caso a nota morra naturalmente sem ser solta
+        const stopAt = now + naturalDecay + 0.1;
+        oscMain.stop(stopAt);
+        oscBody.stop(stopAt);
+        if (oscWarm) oscWarm.stop(stopAt);
+
+        const voice = {
+          noteName,
+          envGain,
+          oscMain,
+          oscBody,
+          oscWarm,
+          released: false,
+          cleanupTimer: setTimeout(() => {
+            if (activeVoices.get(noteName) === voice) {
+              activeVoices.delete(noteName);
+              sustainedKeys.delete(noteName);
+              updateKeyVisual(noteName);
+            }
+          }, (naturalDecay + 0.15) * 1000)
+        };
+
+        activeVoices.set(noteName, voice);
+      }
+
+      function stopVoice(noteName, releaseTime) {
+        const voice = activeVoices.get(noteName);
+        if (!voice || voice.released) return;
+
+        voice.released = true;
+        clearTimeout(voice.cleanupTimer);
+        activeVoices.delete(noteName);
+
+        const now = audioCtx.currentTime;
+        const rel = releaseTime ?? (currentTimbre === 'grand' ? 0.22 : 0.30);
+
+        const gainParam = voice.envGain.gain;
+        gainParam.cancelScheduledValues(now);
+        const currentVal = Math.max(gainParam.value, 0.0005);
+        gainParam.setValueAtTime(currentVal, now);
+        gainParam.exponentialRampToValueAtTime(0.0001, now + rel);
+
+        const stopTime = now + rel + 0.03;
+        try {
+          voice.oscMain.stop(stopTime);
+          voice.oscBody.stop(stopTime);
+          if (voice.oscWarm) voice.oscWarm.stop(stopTime);
+        } catch (_) {}
+      }
+
+      // =========================================================
+      // 4. CONTROLE VISUAL E LÓGICA DE PRESSÃO / SUSTAIN
+      // =========================================================
+      function updateKeyVisual(noteName) {
+        const el = keyElements.get(noteName);
+        if (!el) return;
+        el.classList.toggle('pressed', pressedKeys.has(noteName));
+        el.classList.toggle('sustained', sustainedKeys.has(noteName));
+      }
+
+      function pressNote(noteName) {
+        if (!noteName || pressedKeys.has(noteName)) return;
+        pressedKeys.add(noteName);
+        sustainedKeys.delete(noteName);
+        triggerNote(noteName);
+        updateKeyVisual(noteName);
+      }
+
+      function releaseNote(noteName) {
+        if (!noteName || !pressedKeys.has(noteName)) return;
+        pressedKeys.delete(noteName);
+
+        if (isSustainActive()) {
+          if (activeVoices.has(noteName)) {
+            sustainedKeys.add(noteName);
+          }
+        } else {
+          sustainedKeys.delete(noteName);
+          stopVoice(noteName);
+        }
+        updateKeyVisual(noteName);
+      }
+
+      function flushSustainedNotes() {
+        if (isSustainActive()) return;
+        for (const noteName of Array.from(sustainedKeys)) {
+          if (!pressedKeys.has(noteName)) {
+            sustainedKeys.delete(noteName);
+            stopVoice(noteName);
+            updateKeyVisual(noteName);
+          }
+        }
+      }
+
+      // =========================================================
+      // 5. EVENTOS MULTITOQUE & GLISSANDO (POINTER EVENTS)
+      // =========================================================
+      // Mapeia cada dedo/ponteiro ativo para a nota atual -> permite acordes e deslizar o dedo
+      const activePointers = new Map(); // pointerId -> noteName
+
+      function getNoteAtPoint(clientX, clientY) {
+        const el = document.elementFromPoint(clientX, clientY);
+        const keyEl = el ? el.closest('.key') : null;
+        return keyEl ? keyEl.dataset.note : null;
+      }
+
+      function syncPointers() {
+        const stillNeeded = new Set(activePointers.values());
+        for (const noteName of Array.from(pressedKeys)) {
+          if (!stillNeeded.has(noteName) && !keyboardHeldNotes.has(noteName)) {
+            releaseNote(noteName);
+          }
+        }
+      }
+
+      keyboardEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        const noteName = getNoteAtPoint(e.clientX, e.clientY);
+        if (noteName) {
+          activePointers.set(e.pointerId, noteName);
+          pressNote(noteName);
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        const prevNote = activePointers.get(e.pointerId);
+        const nextNote = getNoteAtPoint(e.clientX, e.clientY);
+
+        if (prevNote !== nextNote) {
+          if (nextNote) {
+            activePointers.set(e.pointerId, nextNote);
+            pressNote(nextNote);
+          } else {
+            activePointers.delete(e.pointerId);
+          }
+          syncPointers();
+        }
+      });
+
+      function endPointer(e) {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.delete(e.pointerId);
+        syncPointers();
+      }
+
+      window.addEventListener('pointerup', endPointer);
+      window.addEventListener('pointercancel', endPointer);
+
+      // =========================================================
+      // 6. CONTROLES DA BARRA SUPERIOR (TIMBRE, VOLUME, PEDAL)
+      // =========================================================
+      const btnSoft = document.getElementById('btnSoft');
+      const btnGrand = document.getElementById('btnGrand');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const sustainHoldBtn = document.getElementById('sustainHoldBtn');
+      const sustainLockBtn = document.getElementById('sustainLockBtn');
+
+      function setTimbre(timbre) {
+        currentTimbre = timbre;
+        btnSoft.classList.toggle('active', timbre === 'soft');
+        btnGrand.classList.toggle('active', timbre === 'grand');
+
+        if (reverbGain && audioCtx) {
+          reverbGain.gain.setTargetAtTime(timbre === 'grand' ? 0.26 : 0.15, audioCtx.currentTime, 0.05);
+        }
+      }
+
+      btnSoft.addEventListener('click', () => { ensureAudio(); setTimbre('soft'); });
+      btnGrand.addEventListener('click', () => { ensureAudio(); setTimbre('grand'); });
+
+      volumeSlider.addEventListener('input', (e) => {
+        masterVolume = parseFloat(e.target.value);
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
+        }
+      });
+
+      function updateSustainUI() {
+        sustainHoldBtn.classList.toggle('active', sustainHold || sustainLock);
+        sustainHoldBtn.setAttribute('aria-pressed', String(sustainHold || sustainLock));
+        sustainLockBtn.classList.toggle('locked', sustainLock);
+        sustainLockBtn.setAttribute('aria-pressed', String(sustainLock));
+      }
+
+      // Pedal SUSTAIN (Segurar)
+      const holdPointers = new Set();
+
+      sustainHoldBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        holdPointers.add(e.pointerId);
+        try { sustainHoldBtn.setPointerCapture(e.pointerId); } catch (_) {}
+        sustainHold = true;
+        updateSustainUI();
+      });
+
+      function releaseHoldPedal(e) {
+        if (!holdPointers.has(e.pointerId)) return;
+        holdPointers.delete(e.pointerId);
+        if (holdPointers.size === 0) {
+          sustainHold = false;
+          updateSustainUI();
+          flushSustainedNotes();
+        }
+      }
+
+      sustainHoldBtn.addEventListener('pointerup', releaseHoldPedal);
+      sustainHoldBtn.addEventListener('pointercancel', releaseHoldPedal);
+
+      // Botão TRAVAR (Lock do Sustain)
+      sustainLockBtn.addEventListener('click', () => {
+        ensureAudio();
+        sustainLock = !sustainLock;
+        updateSustainUI();
+        if (!sustainLock) {
+          flushSustainedNotes();
+        }
+      });
+
+      // =========================================================
+      // 7. SUPORTE OPCIONAL A TECLADO FÍSICO + ORIENTAÇÃO
+      // =========================================================
+      const KEYBOARD_MAP = {
+        // Oitava C3 - B3
+        'z': 'C3', 's': 'C#3', 'x': 'D3', 'd': 'D#3', 'c': 'E3', 'v': 'F3',
+        'g': 'F#3', 'b': 'G3', 'h': 'G#3', 'n': 'A3', 'j': 'A#3', 'm': 'B3',
+        // Oitava C4 - B4
+        'q': 'C4', '2': 'C#4', 'w': 'D4', '3': 'D#4', 'e': 'E4', 'r': 'F4',
+        '5': 'F#4', 't': 'G4', '6': 'G#4', 'y': 'A4', '7': 'A#4', 'u': 'B4'
+      };
+      const keyboardHeldNotes = new Set();
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const k = e.key.toLowerCase();
+        if (k === ' ') {
+          e.preventDefault();
+          sustainHold = true;
+          updateSustainUI();
+          return;
+        }
+        const note = KEYBOARD_MAP[k];
+        if (note) {
+          keyboardHeldNotes.add(note);
+          pressNote(note);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === ' ') {
+          sustainHold = false;
+          updateSustainUI();
+          flushSustainedNotes();
+          return;
+        }
+        const note = KEYBOARD_MAP[k];
+        if (note) {
+          keyboardHeldNotes.delete(note);
+          if (!Array.from(activePointers.values()).includes(note)) {
+            releaseNote(note);
+          }
+        }
+      });
+
+      // Dispensar aviso de orientação retrato caso usuário queira testar na vertical
+      const rotateOverlay = document.getElementById('rotateOverlay');
+      document.getElementById('dismissRotateBtn').addEventListener('click', () => {
+        rotateOverlay.classList.add('dismissed');
+      });
+    })();
+  </script>
+</body>
+</html>
